@@ -1,0 +1,60 @@
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Clock3, Flag, Flame, Gauge, MapPin, RotateCcw, ShieldCheck, Trophy, Zap } from "lucide-react";
+
+type Question = { category: string; rarity: number; prompt: string; answers: string[]; note: string };
+const questions: Question[] = [
+ {category:"Srbija",rarity:1,prompt:"Koji je glavni grad Srbije?",answers:["beograd"],note:"Beograd je glavni i najveći grad Srbije."},
+ {category:"Geografija",rarity:1,prompt:"Koja reka protiče kroz Novi Sad?",answers:["dunav"],note:"Novi Sad leži na Dunavu."},
+ {category:"Istorija",rarity:2,prompt:"Kako se prezivao vođa Prvog srpskog ustanka, Đorđe?",answers:["petrovic","petrović","karadjordjevic","karađorđević"],note:"Đorđe Petrović poznat je kao Karađorđe."},
+ {category:"Pop kultura",rarity:2,prompt:"Kako se zove čarobnjačka škola koju pohađa Hari Poter?",answers:["hogvorts","hogwarts"],note:"Hogvorts je škola veštičarenja i čarobnjaštva."},
+ {category:"Internet kultura",rarity:3,prompt:"Kako se u domaćem internet slengu često naziva osoba koja podržava vlast?",answers:["caci","ćaci"],note:"Izraz je deo savremenog političkog internet slenga; značenje zavisi od konteksta."},
+ {category:"Muzika",rarity:2,prompt:"Koji instrument ima crno-bele dirke?",answers:["klavir","pijanino"],note:"Klavir je žičani instrument sa klavijaturom."},
+ {category:"Geografija",rarity:2,prompt:"Koji je najviši vrh Srbije, ako računamo i Kosovo i Metohiju?",answers:["deravica"],note:"Đeravica se nalazi u Prokletijama."},
+ {category:"Sport",rarity:1,prompt:"Koliko igrača jednog fudbalskog tima je na terenu na početku utakmice?",answers:["11","jedanaest"],note:"Tim počinje utakmicu sa 11 igrača na terenu."}
+];
+const fleet = [
+ {name:"Student",km:12,mark:"🎒"},{name:"Bicikl",km:30,mark:"🚲"},{name:"Srbijavoz",km:54,mark:"🚆"},{name:"Lasta",km:84,mark:"🚌"},{name:"Yugo",km:120,mark:"🚗"},{name:"Air Serbia",km:150,mark:"✈️"},{name:"Mitrovićev helikopter",km:220,mark:"🚁"},{name:"Ćaci",km:18,mark:"📣"},{name:"Bogoljubova flaša",km:35,mark:"🍾"},{name:"Blokader",km:65,mark:"🪧"},{name:"Samuraj",km:105,mark:"⚔️"}
+];
+const normalize = (s:string) => s.toLocaleLowerCase("sr-Latn").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"dj").replace(/[^a-z0-9]/g,"");
+function App() {
+ const [name,setName] = useState("");
+ const [started,setStarted] = useState(false);
+ const [index,setIndex] = useState(0);
+ const [answer,setAnswer] = useState("");
+ const [seconds,setSeconds] = useState(25);
+ const [score,setScore] = useState(0);
+ const [distance,setDistance] = useState(0);
+ const [done,setDone] = useState(false);
+ const [results,setResults] = useState<{ok:boolean;points:number}[]>([]);
+ const [best,setBest] = useState(0);
+ const current = questions[index];
+ const vehicle = useMemo(()=>[...fleet].sort((a,b)=>b.km-a.km).find(v=>distance>=v.km) ?? fleet[0],[distance]);
+ useEffect(()=>{
+  if(!started || done) return;
+  const timer=window.setInterval(()=>setSeconds(s=>s>0?s-1:0),1000);
+  return ()=>window.clearInterval(timer);
+ },[started,done,index]);
+ useEffect(()=>{
+  if(started && !done && seconds===0) submit(true);
+ },[seconds,started,done]);
+ function submit(timeout=false) {
+  if(done) return;
+  const ok=!timeout && current.answers.some(a=>normalize(a)===normalize(answer.trim()));
+  const points=ok ? 100 + current.rarity*35 + Math.max(0,seconds)*4 : 0;
+  setScore(s=>s+points); setDistance(d=>d+(ok?current.rarity*12+Math.max(0,seconds):0));
+  setResults(r=>[...r,{ok,points}]); setAnswer("");
+  if(index===7){setDone(true);setBest(b=>Math.max(b,score+points));}
+  else {setIndex(i=>i+1);setSeconds(25);}
+ }
+ function restart(){setStarted(false);setIndex(0);setAnswer("");setSeconds(25);setScore(0);setDistance(0);setDone(false);setResults([]);}
+ return <main className="shell">
+  <header className="topbar"><a className="brand" href="#"><span className="brand-mark">DB</span><span>DOKLE, BRE?<small>UNLIMITED 🇷🇸</small></span></a><div className="top-meta"><span><span className="live-dot"/> BESKONAČNA IGRA</span><span>SRBIJA • 1.200 KM</span></div></header>
+  <section className="hero"><div className="eyebrow"><span/> ZNANJE JE TVOJE GORIVO</div><h1>Dokle <em>bre?</em></h1><p>Od Subotice do Vranja, kroz znanje, Srbiju i domaći internet humor.</p><div className="route"><div><MapPin size={18}/><b>SUBOTICA</b></div><div className="route-line"><span/><span/><span/><span/><span/></div><div><Flag size={18}/><b>VRANJE</b></div><strong>1.200 KM</strong></div></section>
+  {!started ? <section className="start-card"><div className="section-kicker">TVOJA AVANTURA POČINJE OVDE</div><h2>Koliko daleko možeš da stigneš?</h2><p>Osam pitanja. 25 sekundi po pitanju. Tačan odgovor te vozi dalje. Nema života, čekanja ni dnevnih limita.</p><label htmlFor="player">KAKO DA TE ZOVEMO?</label><input id="player" value={name} onChange={e=>setName(e.target.value)} placeholder="Unesi nadimak..." maxLength={20}/><button className="primary" disabled={!name.trim()} onClick={()=>setStarted(true)}>KRENI NA PUT <ArrowRight size={18}/></button><div className="promise"><ShieldCheck size={16}/> Neograničen broj partija <span>•</span> Bez plaćanja</div></section>
+  : done ? <section className="start-card result-card"><div className="result-icon"><Trophy size={32}/></div><div className="section-kicker">KRAJ OVE VOŽNJE</div><h2>Svaka čast, {name}!</h2><div className="result-stats"><div><strong>{score.toLocaleString("sr-RS")}</strong><small>POENA</small></div><div><strong>{distance}</strong><small>PREĐENI KM</small></div><div><strong>{results.filter(r=>r.ok).length}/8</strong><small>TAČNIH ODGOVORA</small></div></div><p className="vehicle-result">{vehicle.mark} Tvoje prevozno sredstvo: <b>{vehicle.name}</b></p><button className="primary" onClick={restart}><RotateCcw size={17}/> IGRAJ PONOVO</button></section>
+  : <section className="game-layout"><div className="game-main"><div className="game-head"><span>PARTIJA U TOKU</span><span>PITANJE {index+1} / 8</span></div><div className="progress"><span style={{width:`${(index/8)*100}%`}}/></div><div className="question-card"><div className="question-meta"><span>{current.category.toUpperCase()}</span><span>TEŽINA {"★".repeat(current.rarity)}</span></div><h2>{current.prompt}</h2><label htmlFor="answer">TVOJ ODGOVOR</label><input id="answer" autoFocus value={answer} onChange={e=>setAnswer(e.target.value)} onKeyDown={e=>e.key==="Enter"&&submit()} placeholder="Upiši odgovor..." /><button className="primary" onClick={()=>submit()} disabled={!answer.trim()}>POTVRDI ODGOVOR <ArrowRight size={18}/></button><div className="question-foot"><span><Zap size={15}/> Brzina donosi bonus poene</span><span>{current.rarity===3?"RETKO PITANJE":"DINAMIČKO BODOVANJE"}</span></div></div></div><aside className="game-side"><div className="timer"><Clock3 size={17}/><strong>00:{String(seconds).padStart(2,"0")}</strong><small>VREME</small></div><div className="side-stat"><span><Gauge size={16}/> REZULTAT</span><b>{score.toLocaleString("sr-RS")} <small>PTS</small></b></div><div className="side-stat"><span><MapPin size={16}/> PREĐENO</span><b>{distance} <small>KM</small></b></div><div className="vehicle-box"><span>TRENUTNO VOZILO</span><div>{vehicle.mark}</div><b>{vehicle.name}</b><small>{vehicle.km} KM prag</small></div><div className="side-note"><Flame size={15}/> Svaki odgovor te približava jugu Srbije.</div></aside></section>}
+  <section className="bottom-strip"><div><strong>11</strong><span>VOZILA U FLOTI</span></div><div><strong>∞</strong><span>PARTIJA</span></div><div><strong>8</strong><span>PITANJA PO PARTIJI</span></div><div><strong>25s</strong><span>PO PITANJU</span></div></section>
+  <footer><span>© DOKLE, BRE? UNLIMITED</span><span>NAPRAVLJENO U SRBIJI <b>♥</b></span></footer>
+ </main>;
+}
+export default App;
