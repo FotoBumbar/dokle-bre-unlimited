@@ -148,3 +148,9 @@ alter table public.answer_claims enable row level security;
 create policy "read approved questions" on public.questions for select using (status='approved');
 create policy "read active vehicles" on public.vehicles for select using (active=true);
 -- Mutations are intentionally service-role/admin only; never expose service keys in the browser.
+
+-- Question reservation is a trusted server operation, never a browser RPC.
+revoke all on function public.reserve_question_batch(integer) from public;
+revoke all on function public.reserve_question_batch(integer) from anon;
+revoke all on function public.reserve_question_batch(integer) from authenticated;
+grant execute on function public.reserve_question_batch(integer) to service_role;
