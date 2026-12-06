@@ -1,0 +1,122 @@
+-- 2026-12-07: response-driven rarity, quality-gated question bank and secure game APIs.
+-- Additive migration: preserves existing tables and visual frontend.
+alter table public.questions
+  add column if not exists group_key text,
+  add column if not exists tags text[] not null default '{}',
+  add column if not exists answer_aliases text[] not null default '{}',
+  add column if not exists answer_count integer not null default 0,
+  add column if not exists reviewed_at timestamptz,
+  add column if not exists reviewed_by text,
+  add column if not exists generation_batch text,
+  add column if not exists quality_score smallint not null default 0 check (quality_score between 0 and 100);
+
+-- Keep the original four groups. Specific topics are tags, never replacement categories.
+update public.questions
+set group_key = case
+  when lower(category) in ('srbija','geografija','istorija','sport','kultura') then 'srbija'
+  when lower(category) in ('opšte','opste','opšta kultura','opsta kultura','nauka','priroda') then 'opste'
+  when lower(category) in ('razigrano','jezik','zanimljivosti','asocijacije') then 'razigrano'
+  else 'kviz'
+end
+where group_key is null;
+
+alter table public.questions alter column group_key set default 'opste';
+alter table public.questions drop constraint if exists questions_group_key_check;
+alter table public.questions add constraint questions_group_key_check
+  check (group_key in ('srbija','opste','razigrano','kviz'));
+
+create index if not exists questions_approved_group_idx
+  on public.questions(status, group_key, difficulty) where status='approved';
+
+-- Every submitted answer contributes to the real answer distribution.
+-- We deliberately do NOT make normalized_answer globally unique: the same valid
+-- answer may be given by many players; frequency is the point of the game.
+create table if not exists public.question_responses (
+  id uuid primary key default gen_random_uuid(),
+  game_id uuid not null references public.games(id) on delete cascade,
+  question_id uuid not null references public.questions(id) on delete cascade,
+  player_id uuid references public.players(id) on delete set null,
+  normalized_answer text not null,
+  raw_answer text not null,
+  is_correct boolean not null default false,
+  elapsed_ms integer not null check (elapsed_ms between 0 and 25000),
+  created_at timestamptz not null default now()
+);
+create index if not exists question_responses_distribution_idx
+  on public.question_responses(question_id, normalized_answer);
+create index if not exists question_responses_player_idx
+  on public.question_responses(player_id, created_at desc);
+
+-- Rarity is based on the share of players who gave the same normalized answer
+-- to this exact question, not on an editor-assigned "rarity" star rating.
+create or replace function public.distance_for_answer_share(answer_share numeric)
+returns integer language sql immutable as $$
+  select case
+    when answer_share > 20 then 12
+    when answer_share > 10 then 30
+    when answer_share > 5 then 54
+    when answer_share > 2 then 84
+    when answer_share > 0.5 then 120
+    when answer_share > 0.1 then 150
+    else 220
+  end;
+$$;
+
+-- Normalize Serbian Latin/Cyrillic consistently for answer matching.
+create or replace function public.normalize_serbian_answer(input text)
+returns text language plpgsql immutable as $$
+declare value text := lower(trim(coalesce(input,'')));
+begin
+  value := replace(value,'љ','lj'); value := replace(value,'њ','nj');
+  value := replace(value,'џ','dz'); value := replace(value,'ђ','dj');
+  value := replace(value,'ћ','c'); value := replace(value,'ч','c');
+  value := replace(value,'ш','s'); value := replace(value,'ж','z');
+  value := replace(value,'ц','c'); value := replace(value,'ј','j');
+  value := replace(value,'а','a'); value := replace(value,'б','b');
+  value := replace(value,'в','v'); value := replace(value,'г','g');
+  value := replace(value,'д','d'); value := replace(value,'е','e');
+  value := replace(value,'з','z'); value := replace(value,'и','i');
+  value := replace(value,'к','k'); value := replace(value,'л','l');
+  value := replace(value,'м','m'); value := replace(value,'н','n');
+  value := replace(value,'о','o'); value := replace(value,'п','p');
+  value := replace(value,'р','r'); value := replace(value,'с','s');
+  value := replace(value,'т','t'); value := replace(value,'у','u');
+  value := replace(value,'ф','f'); value := replace(value,'х','h');
+  value := replace(value,'đ','dj');
+  value := translate(value,'čćšž','ccsz');
+  return regexp_replace(value,'[^a-z0-9]+','','g');
+end;
+$$;
+
+-- Remove the old unique answer claim constraint: answers must be repeatable so
+-- the game can measure how rare they are. Preserve the table for compatibility.
+drop index if exists public.answer_claims_normalized_answer_key;
+alter table public.answer_claims drop constraint if exists answer_claims_normalized_answer_key;
+
+-- Quality gate: generated candidates stay draft until human/editorial approval.
+create or replace function public.approve_question(question_uuid uuid, score smallint, reviewer text)
+returns void language plpgsql security definer set search_path=public as $$
+begin
+  if score < 80 or score > 100 then
+    raise exception 'Question quality score must be between 80 and 100';
+  end if;
+  update public.questions
+  set status='approved', quality_score=score, reviewed_at=now(), reviewed_by=reviewer
+  where id=question_uuid and status='draft';
+  if not found then raise exception 'Draft question not found'; end if;
+end;
+$$;
+
+alter table public.question_responses enable row level security;
+revoke all on public.question_responses from anon, authenticated;
+revoke all on function public.approve_question(uuid,smallint,text) from public, anon, authenticated;
+grant execute on function public.approve_question(uuid,smallint,text) to service_role;
+revoke all on function public.distance_for_answer_share(numeric) from public, anon, authenticated;
+grant execute on function public.distance_for_answer_share(numeric) to service_role;
+revoke all on function public.normalize_serbian_answer(text) from public, anon, authenticated;
+grant execute on function public.normalize_serbian_answer(text) to service_role;
+
+comment on table public.question_responses is
+  'Private raw answer events used to calculate live answer rarity. Never expose answer distributions before a round closes.';
+comment on column public.questions.group_key is
+  'One of the four fixed game groups: srbija, opste, razigrano, kviz. Topics belong in tags.';
