@@ -131,7 +131,8 @@ begin
   value := replace(value,'р','r'); value := replace(value,'с','s');
   value := replace(value,'т','t'); value := replace(value,'у','u');
   value := replace(value,'ф','f'); value := replace(value,'х','h');
-  value := translate(value,'čćšžđ','ccszd');
+  value := replace(value,'đ','dj');
+  value := translate(value,'čćšž','ccsz');
   return regexp_replace(value, '[^a-z0-9]+', '', 'g');
 end;
 $$;
@@ -144,10 +145,11 @@ alter table public.game_questions enable row level security;
 alter table public.used_questions enable row level security;
 alter table public.answer_claims enable row level security;
 
--- Public clients may read approved questions and active vehicles only.
-create policy "read approved questions" on public.questions for select using (status='approved');
+-- Never expose question rows to browser clients: answers are stored on the same row.
+drop policy if exists "read approved questions" on public.questions;
+revoke all on table public.questions from anon, authenticated;
 create policy "read active vehicles" on public.vehicles for select using (active=true);
--- Mutations are intentionally service-role/admin only; never expose service keys in the browser.
+-- Mutations and question delivery are intentionally server-only; never expose service keys in the browser.
 
 -- Question reservation is a trusted server operation, never a browser RPC.
 revoke all on function public.reserve_question_batch(integer) from public;
