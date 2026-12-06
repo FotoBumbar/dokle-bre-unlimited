@@ -236,3 +236,7 @@ $$;
 
 revoke all on function public.start_balanced_game(uuid) from public, anon, authenticated;
 grant execute on function public.start_balanced_game(uuid) to service_role;
+
+-- Preserve per-answer provenance, not just one source for the whole question.
+alter table public.questions
+  add column if not exists answer_sources jsonb not null default '[]'::jsonb;
