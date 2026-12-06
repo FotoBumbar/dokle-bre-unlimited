@@ -240,3 +240,64 @@ grant execute on function public.start_balanced_game(uuid) to service_role;
 -- Preserve per-answer provenance, not just one source for the whole question.
 alter table public.questions
   add column if not exists answer_sources jsonb not null default '[]'::jsonb;
+
+-- Count people, not raw submissions. One player can contribute only one
+-- accepted answer per question in a game, preventing retry spam from skewing rarity.
+create unique index if not exists question_responses_one_correct_per_game
+  on public.question_responses(game_id,question_id) where is_correct=true;
+
+create or replace function public.record_question_response(
+  p_game_id uuid,
+  p_question_id uuid,
+  p_player_id uuid,
+  p_raw_answer text,
+  p_elapsed_ms integer
+)
+returns table(is_correct boolean, answer_share numeric, base_km integer, speed_multiplier numeric, earned_km integer)
+language plpgsql security definer set search_path=public as $$
+declare
+  q public.questions%rowtype;
+  normalized text;
+  total_correct integer;
+  same_answer integer;
+  multiplier numeric;
+begin
+  if p_player_id is null then raise exception 'A player id is required for fair rarity scoring'; end if;
+  if p_elapsed_ms < 0 or p_elapsed_ms > 25000 then
+    raise exception 'Elapsed time must be between 0 and 25000ms';
+  end if;
+  select * into q from public.questions where id=p_question_id and status='approved';
+  if not found then raise exception 'Question is not available'; end if;
+  if not exists(select 1 from public.game_questions where game_id=p_game_id and question_id=p_question_id) then
+    raise exception 'Question does not belong to this game';
+  end if;
+  if exists(select 1 from public.question_responses where game_id=p_game_id and question_id=p_question_id and is_correct=true) then
+    raise exception 'This question has already been answered correctly in this game';
+  end if;
+
+  normalized := public.normalize_serbian_answer(p_raw_answer);
+  if normalized = '' then raise exception 'Answer cannot be empty'; end if;
+  is_correct := exists (
+    select 1 from unnest(coalesce(q.answers,'{}'::text[]) || coalesce(q.answer_aliases,'{}'::text[])) a
+    where public.normalize_serbian_answer(a)=normalized
+  );
+  insert into public.question_responses(game_id,question_id,player_id,normalized_answer,raw_answer,is_correct,elapsed_ms)
+  values(p_game_id,p_question_id,p_player_id,normalized,left(p_raw_answer,300),is_correct,p_elapsed_ms);
+
+  if not is_correct then
+    answer_share := 100; base_km := 0; speed_multiplier := 0; earned_km := 0;
+    return next; return;
+  end if;
+  select count(distinct player_id) into total_correct from public.question_responses
+    where question_id=p_question_id and is_correct=true;
+  select count(distinct player_id) into same_answer from public.question_responses
+    where question_id=p_question_id and is_correct=true and normalized_answer=normalized;
+  answer_share := (same_answer::numeric / greatest(total_correct,1)::numeric) * 100;
+  base_km := public.distance_for_answer_share(answer_share);
+  multiplier := case when p_elapsed_ms<=5000 then 1.30 when p_elapsed_ms<=12000 then 1.15
+    when p_elapsed_ms<=20000 then 1.00 else 0.90 end;
+  speed_multiplier := multiplier;
+  earned_km := round(base_km*multiplier)::integer;
+  return next;
+end;
+$$;
