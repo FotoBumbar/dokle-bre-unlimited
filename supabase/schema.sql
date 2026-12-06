@@ -74,7 +74,9 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare selected_ids uuid[];
+declare
+  selected_ids uuid[];
+  batch_game_id uuid := gen_random_uuid();
 begin
   if batch_size < 1 or batch_size > 8 then
     raise exception 'batch_size must be between 1 and 8';
@@ -94,8 +96,12 @@ begin
     raise exception 'Not enough unused approved questions';
   end if;
 
+  insert into public.games(id, question_count) values (batch_game_id, batch_size);
   insert into public.used_questions(question_id, game_id)
-  select unnest(selected_ids), gen_random_uuid();
+  select unnest(selected_ids), batch_game_id;
+  insert into public.game_questions(game_id, question_id, position)
+  select batch_game_id, question_id, row_number() over ()::smallint
+  from unnest(selected_ids) as question_id;
   return query select q.* from public.questions q
     where q.id = any(selected_ids);
 end;
