@@ -15,3 +15,5 @@
 .route-progress>small{font-size:11px;line-height:1.45;color:#9eac9f}
 .route-progress-track{height:6px;border-radius:99px;overflow:hidden;background:#344136;margin:2px 0}
 .route-progress-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7da84b,#d3e88b);transition:width .35s ease}
+
+.attempt-error{margin:0 0 10px;padding:9px 12px;border-left:3px solid #e1ad57;border-radius:6px;background:#e1ad5714;color:#f0cb8b;font-size:12px;line-height:1.5}
