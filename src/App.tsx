@@ -6,7 +6,7 @@ const questions: Question[] = [
  {category:"Srbija",rarity:2,prompt:"Koji je grad poznat po Feliks Romulijani, carskoj palati na UNESCO listi?",answers:["zajecar","zaječar"],note:"Feliks Romulijana nalazi se kod Zaječara."},
  {category:"Opšte",rarity:3,prompt:"Koji je hemijski element čiji je simbol W?",answers:["volfram","tungsten"],note:"Hemijski simbol W potiče od naziva wolfram."},
  {category:"Kviz",rarity:4,prompt:"Kako se zove roman Ive Andrića koji počinje slovom N i prati život oko mosta u Višegradu?",answers:["na drini cuprija","na drini ćuprija"],note:"Roman Na Drini ćuprija objavljen je 1945. godine."},
- {category:"Razigrano",rarity:5,prompt:"Kako se u srpskom jeziku zove stara mera za dužinu od približno 0,78 metara?",answers:["autoprevoznik"],note:"Reč „autoprevoznik“ sadrži svih pet samoglasnika."},
+ {category:"Razigrano",rarity:5,prompt:"Koja srpska reč u sebi sadrži svih pet samoglasnika: a, e, i, o i u?",answers:["autoprevoznik"],note:"Reč „autoprevoznik“ sadrži svih pet samoglasnika."},
  {category:"Srbija",rarity:3,prompt:"Koja reka protiče kroz Užice?",answers:["djetinja","đetinja"],note:"Đetinja protiče kroz Užice."},
  {category:"Opšte",rarity:4,prompt:"Koji je glavni grad Botsvane?",answers:["gaborone"],note:"Gaborone je glavni grad Botsvane."},
  {category:"Kviz",rarity:5,prompt:"Koji britanski bend je objavio album The Dark Side of the Moon?",answers:["pink floyd","pinkfloyd"],note:"The Dark Side of the Moon je album grupe Pink Floyd."},
