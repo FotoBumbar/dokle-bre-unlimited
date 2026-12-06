@@ -1,0 +1,48 @@
+name: Harvest question bank candidates
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Minimum number of distinct draft questions"
+        required: true
+        default: "10000"
+      limit_per_class:
+        description: "Maximum Wikidata entities per class"
+        required: true
+        default: "12000"
+
+permissions:
+  contents: read
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore Wikidata cache
+        uses: actions/cache@v4
+        with:
+          path: content/wikidata-cache
+          key: wikidata-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            wikidata-${{ runner.os }}-
+      - name: Harvest and generate draft questions
+        id: harvest
+        run: node scripts/harvest-wikidata-bank.mjs --target "${{ inputs.target }}" --limit-per-class "${{ inputs.limit_per_class }}"
+      - name: Upload generated bank
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dokle-question-bank-candidates
+          path: |
+            content/wikidata-question-candidates.json
+            supabase/wikidata-question-candidates.sql
+          if-no-files-found: warn
+          retention-days: 14
