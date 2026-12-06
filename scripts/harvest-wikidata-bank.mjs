@@ -58,11 +58,15 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function loadClass(qid, topic) {
   const cache = path.join(cacheDir, topic.replace(/[^a-z0-9-]/gi,'_') + '.json');
   if (fs.existsSync(cache)) return JSON.parse(fs.readFileSync(cache,'utf8'));
+  const serbiaFilter = ['gradovi','reke','planine','manastiri','naselja','fudbalski klubovi'].includes(topic)
+    ? 'FILTER EXISTS { { ?item wdt:P17 wd:Q403. } UNION { ?item wdt:P131* wd:Q403. } }'
+    : '';
   const query = `
     SELECT ?item ?itemLabel ?itemDescription WHERE {
       ?item wdt:P31/wdt:P279* wd:${qid}.
       ?item rdfs:label ?itemLabel.
       FILTER(LANG(?itemLabel)="sr")
+      ${serbiaFilter}
       OPTIONAL { ?item schema:description ?itemDescription. FILTER(LANG(?itemDescription)="sr") }
     }
     LIMIT ${limit}
@@ -102,48 +106,77 @@ for (const [group,topic,qid,description] of classes) {
   await sleep(1200);
 }
 
-// Build answer-rich questions by initial letter. Each answer is a distinct
-// entity and every answer carries its own Wikidata source URL.
+// Build answer-rich prompts from combinations of name features.
+// These are genuine multi-answer questions: every listed answer is an entity
+// in the corresponding Wikidata class. More filters produce harder rounds.
 const candidates = [];
 const seen = new Set();
+function addQuestion(set, prompt, entities, tag) {
+  if (entities.length < 3) return;
+  const key = norm(prompt);
+  if (seen.has(key)) return;
+  seen.add(key);
+  const answers = [...new Map(entities.map(e=>[norm(e.label),e])).values()];
+  if (answers.length < 3) return;
+  candidates.push({
+    prompt, category:set.group, group_key:set.group,
+    difficulty: Math.min(5,Math.max(2,Math.ceil(6-Math.log10(answers.length+1)))),
+    rarity:1, answers:answers.map(e=>e.label), answer_aliases:[],
+    explanation:'Prihvaćeni odgovori su entiteti iz Wikidata skupa „'+set.topic+'“. Svaki odgovor ima zaseban QID i izvor.',
+    source_url:'https://www.wikidata.org/wiki/Special:EntityData/'+answers[0].qid+'.json',
+    source_note:'Wikidata class '+set.topic+'; proveriti pripadnost, srpski naziv i prihvaćene odgovore pre odobravanja.',
+    answer_sources:answers.map(e=>({answer:e.label,qid:e.qid,url:e.source})),
+    tags:[set.topic,tag], status:'draft', quality_score:0
+  });
+}
 for (const set of all) {
   const byInitial = new Map();
+  const byFinal = new Map();
+  const byLength = new Map();
   for (const entity of set.rows) {
-    const first = Array.from(entity.label.trim())[0]?.toLocaleUpperCase('sr');
-    if (!first || !/[A-ZČĆŠŽĐЉЊЋЏ]/u.test(first)) continue;
+    const chars = Array.from(entity.label.trim());
+    const first = chars[0]?.toLocaleUpperCase('sr');
+    const last = chars.at(-1)?.toLocaleUpperCase('sr');
+    if (!first || !last || chars.length < 2) continue;
     if (!byInitial.has(first)) byInitial.set(first,[]);
     byInitial.get(first).push(entity);
+    if (!byFinal.has(last)) byFinal.set(last,[]);
+    byFinal.get(last).push(entity);
+    const bucket = chars.length <= 5 ? '3–5' : chars.length <= 8 ? '6–8' : '9+';
+    if (!byLength.has(bucket)) byLength.set(bucket,[]);
+    byLength.get(bucket).push(entity);
   }
-  for (const [letter, entities] of byInitial) {
-    if (entities.length < 3) continue;
-    const prompt = 'Navedi ' + set.description + ' koji počinje slovom ' + letter + '.';
-    const key = norm(prompt);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const answers = [...new Map(entities.map(e=>[norm(e.label),e])).values()];
-    candidates.push({
-      prompt, category:set.group, group_key:set.group, difficulty: Math.min(5,Math.max(2,Math.ceil(6-Math.log10(answers.length+1)))),
-      rarity:1, answers:answers.map(e=>e.label), answer_aliases:[],
-      explanation:'Prihvaćeni su navedeni entiteti iz Wikidata skupa „'+set.topic+'“. Svaki odgovor ima zaseban QID i izvor.',
-      source_url:'https://www.wikidata.org/wiki/Special:EntityData/'+answers[0].qid+'.json',
-      source_note:'Wikidata class '+set.topic+'; proveriti pripadnost, srpski naziv i prihvaćene odgovore pre odobravanja.',
-      answer_sources:answers.map(e=>({answer:e.label,qid:e.qid,url:e.source})),
-      tags:[set.topic], status:'draft', quality_score:0
-    });
+  for (const [letter, entities] of byInitial)
+    addQuestion(set,'Navedi '+set.description+' koji počinje slovom '+letter+'.',entities,'početno-slovo-'+letter);
+  for (const [letter, entities] of byFinal)
+    addQuestion(set,'Navedi '+set.description+' čiji se naziv završava slovom '+letter+'.',entities,'završno-slovo-'+letter);
+  for (const [bucket, entities] of byLength)
+    addQuestion(set,'Navedi '+set.description+' čiji naziv ima '+bucket+' slova.',entities,'dužina-'+bucket);
+  // Hard mode: first and last letter together. These pools are smaller and
+  // reward uncommon answers; keep only prompts with at least three solutions.
+  for (const [first, firstRows] of byInitial) {
+    const endings = new Map();
+    for (const entity of firstRows) {
+      const last = Array.from(entity.label.trim()).at(-1)?.toLocaleUpperCase('sr');
+      if (!endings.has(last)) endings.set(last,[]);
+      endings.get(last).push(entity);
+    }
+    for (const [last, entities] of endings)
+      addQuestion(set,'Navedi '+set.description+' koji počinje slovom '+first+' i završava se slovom '+last+'.',entities,'početak-'+first+'-kraj-'+last);
   }
 }
-
 const outJson = path.resolve('content/wikidata-question-candidates.json');
 fs.writeFileSync(outJson,JSON.stringify(candidates,null,2));
 const sqlRows = candidates.map(q=>'(' + [
   sql(q.prompt),sql(q.category),sql(q.group_key),String(q.difficulty),String(q.rarity),
   'array['+q.answers.map(sql).join(',')+']::text[]',sql(q.explanation),
   sql(q.source_url),sql(q.source_note),'array['+q.tags.map(sql).join(',')+']::text[]',
+  sql(JSON.stringify(q.answer_sources))+'::jsonb',
   '0',sql('wikidata-'+new Date().toISOString().slice(0,10)),"'draft'"
 ].join(',') + ')');
 const sqlText = `-- Wikidata-derived draft candidates. Do not publish without editorial review.
 insert into public.questions
-(prompt,category,group_key,difficulty,rarity,answers,explanation,source_url,source_note,tags,quality_score,generation_batch,status)
+(prompt,category,group_key,difficulty,rarity,answers,explanation,source_url,source_note,tags,answer_sources,quality_score,generation_batch,status)
 values
 ${sqlRows.join(',\\n')}
 on conflict do nothing;
