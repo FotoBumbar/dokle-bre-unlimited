@@ -26,7 +26,7 @@ function App() {
  const [distance,setDistance] = useState(0);
  const [done,setDone] = useState(false);
  const [results,setResults] = useState<{ok:boolean;points:number}[]>([]);
- const [best,setBest] = useState(0);
+
  const current = questions[index];
  const vehicle = useMemo(()=>[...fleet].sort((a,b)=>b.km-a.km).find(v=>distance>=v.km) ?? fleet[0],[distance]);
  useEffect(()=>{
@@ -43,7 +43,7 @@ function App() {
   const points=ok ? 100 + current.rarity*35 + Math.max(0,seconds)*4 : 0;
   setScore(s=>s+points); setDistance(d=>d+(ok?current.rarity*12+Math.max(0,seconds):0));
   setResults(r=>[...r,{ok,points}]); setAnswer("");
-  if(index===7){setDone(true);setBest(b=>Math.max(b,score+points));}
+  if(index===7){setDone(true);}
   else {setIndex(i=>i+1);setSeconds(25);}
  }
  function restart(){setStarted(false);setIndex(0);setAnswer("");setSeconds(25);setScore(0);setDistance(0);setDone(false);setResults([]);}
