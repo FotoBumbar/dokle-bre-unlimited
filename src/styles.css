@@ -6,3 +6,12 @@
 .answer-feedback.correct strong{color:#c5e98f}
 .answer-feedback.incorrect{border-color:#d3a45b66;background:linear-gradient(145deg,#30291e,#1c211a)}
 .answer-feedback.incorrect strong{color:#e7c17a}
+
+.route-progress{margin-top:14px;padding:14px;border:1px solid #ffffff18;border-radius:12px;background:#101b15;display:flex;flex-direction:column;gap:7px}
+.route-progress-head{display:flex;align-items:center;justify-content:space-between;color:#a9b7a8;font-size:10px;letter-spacing:.12em;font-weight:800}
+.route-progress-head span{display:flex;align-items:center;gap:6px}
+.route-progress-head b{color:#c9e58c;font-family:inherit}
+.route-progress>strong{font-size:19px;letter-spacing:.01em}
+.route-progress>small{font-size:11px;line-height:1.45;color:#9eac9f}
+.route-progress-track{height:6px;border-radius:99px;overflow:hidden;background:#344136;margin:2px 0}
+.route-progress-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7da84b,#d3e88b);transition:width .35s ease}
