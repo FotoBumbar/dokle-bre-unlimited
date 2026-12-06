@@ -187,3 +187,52 @@ $$;
 
 revoke all on function public.record_question_response(uuid,uuid,uuid,text,integer) from public, anon, authenticated;
 grant execute on function public.record_question_response(uuid,uuid,uuid,text,integer) to service_role;
+
+-- Start a balanced 8-question round: exactly two from each original group.
+-- All selection and reservation happens in one transaction.
+create or replace function public.start_balanced_game(p_player_id uuid)
+returns table(game_id uuid, questions jsonb)
+language plpgsql security definer set search_path=public as $$
+declare
+  new_game uuid := gen_random_uuid();
+  group_name text;
+  picked uuid[];
+  qrow record;
+  pos smallint := 0;
+  all_questions jsonb := '[]'::jsonb;
+begin
+  if not exists(select 1 from public.players where id=p_player_id) then
+    raise exception 'Player not found';
+  end if;
+  insert into public.games(id,player_id,question_count) values(new_game,p_player_id,8);
+
+  foreach group_name in array array['srbija','opste','razigrano','kviz'] loop
+    picked := array[]::uuid[];
+    for qrow in
+      select q.id, q.prompt, q.group_key, q.difficulty, q.explanation
+      from public.questions q
+      where q.status='approved' and q.group_key=group_name
+        and not exists(select 1 from public.used_questions u where u.question_id=q.id)
+      order by random()
+      for update skip locked
+      limit 2
+    loop
+      pos := pos + 1;
+      picked := array_append(picked,qrow.id);
+      insert into public.used_questions(question_id,game_id) values(qrow.id,new_game);
+      insert into public.game_questions(game_id,question_id,position) values(new_game,qrow.id,pos);
+      all_questions := all_questions || jsonb_build_array(jsonb_build_object(
+        'id',qrow.id,'prompt',qrow.prompt,'category',qrow.group_key,
+        'difficulty',qrow.difficulty,'explanation',qrow.explanation
+      ));
+    end loop;
+    if cardinality(picked) <> 2 then
+      raise exception 'Not enough unused approved questions in group %',group_name;
+    end if;
+  end loop;
+  return query select new_game,all_questions;
+end;
+$$;
+
+revoke all on function public.start_balanced_game(uuid) from public, anon, authenticated;
+grant execute on function public.start_balanced_game(uuid) to service_role;
