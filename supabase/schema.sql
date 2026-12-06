@@ -46,7 +46,8 @@ create table if not exists public.games (
   distance_km integer not null default 0,
   correct_count smallint not null default 0,
   question_count smallint not null default 8,
-  completed_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  completed_at timestamptz
 );
 create table if not exists public.game_questions (
   game_id uuid not null references public.games(id) on delete cascade,
@@ -148,6 +149,7 @@ alter table public.answer_claims enable row level security;
 -- Never expose question rows to browser clients: answers are stored on the same row.
 drop policy if exists "read approved questions" on public.questions;
 revoke all on table public.questions from anon, authenticated;
+drop policy if exists "read active vehicles" on public.vehicles;
 create policy "read active vehicles" on public.vehicles for select using (active=true);
 -- Mutations and question delivery are intentionally server-only; never expose service keys in the browser.
 
