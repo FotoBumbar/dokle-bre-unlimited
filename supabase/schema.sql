@@ -112,7 +112,7 @@ $$;
 -- is the final concurrency guard against global reuse.
 create or replace function public.normalize_answer(input text)
 returns text language plpgsql immutable
-as $
+as $$
 declare
   value text := lower(trim(input));
 begin
@@ -134,7 +134,7 @@ begin
   value := translate(value,'čćšžđ','ccszd');
   return regexp_replace(value, '[^a-z0-9]+', '', 'g');
 end;
-$;
+$$;
 
 alter table public.questions enable row level security;
 alter table public.players enable row level security;
