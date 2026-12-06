@@ -16,6 +16,7 @@ create table if not exists public.questions (
   updated_at timestamptz not null default now()
 );
 create index if not exists questions_pool_idx on public.questions(status, category, rarity);
+create unique index if not exists questions_prompt_unique on public.questions(lower(prompt));
 
 create table if not exists public.answer_claims (
   id uuid primary key default gen_random_uuid(),
@@ -110,11 +111,30 @@ $$;
 -- Keep answer normalization server-side. A unique index on normalized_answer
 -- is the final concurrency guard against global reuse.
 create or replace function public.normalize_answer(input text)
-returns text language sql immutable
-as $$
-  select regexp_replace(lower(translate(trim(input),
-    'čćšžđČĆŠŽĐ','ccszdCCSZD')), '[^a-z0-9]+', '', 'g');
-$$;
+returns text language plpgsql immutable
+as $
+declare
+  value text := lower(trim(input));
+begin
+  value := replace(value,'љ','lj'); value := replace(value,'њ','nj');
+  value := replace(value,'џ','dz'); value := replace(value,'ђ','dj');
+  value := replace(value,'ћ','c'); value := replace(value,'ч','c');
+  value := replace(value,'ш','s'); value := replace(value,'ж','z');
+  value := replace(value,'ц','c'); value := replace(value,'ј','j');
+  value := replace(value,'а','a'); value := replace(value,'б','b');
+  value := replace(value,'в','v'); value := replace(value,'г','g');
+  value := replace(value,'д','d'); value := replace(value,'е','e');
+  value := replace(value,'з','z'); value := replace(value,'и','i');
+  value := replace(value,'к','k'); value := replace(value,'л','l');
+  value := replace(value,'м','m'); value := replace(value,'н','n');
+  value := replace(value,'о','o'); value := replace(value,'п','p');
+  value := replace(value,'р','r'); value := replace(value,'с','s');
+  value := replace(value,'т','t'); value := replace(value,'у','u');
+  value := replace(value,'ф','f'); value := replace(value,'х','h');
+  value := translate(value,'čćšžđ','ccszd');
+  return regexp_replace(value, '[^a-z0-9]+', '', 'g');
+end;
+$;
 
 alter table public.questions enable row level security;
 alter table public.players enable row level security;
