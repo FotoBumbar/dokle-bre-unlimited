@@ -1,106 +1,659 @@
-# DOKLE, BRE? UNLIMITED — product and visual specification
+# DOKLE, BRE? UNLIMITED 🇷🇸
+## Kompletna produktna, dizajnerska i tehnička specifikacija
 
-This document is the product source of truth for the Serbian game. Preserve the existing dark visual identity; improve the actual game experience rather than replacing it with a generic quiz template.
+Ovaj dokument je glavni izvor istine za razvoj igre. Obuhvata mehaniku, sadržaj, izgled, tok partije, mapu, bodovanje, bazu pitanja, naloge, lige, administraciju, bezbednost, mobilni prikaz i kriterijume prihvatanja.
 
-## The core game mechanic
+**Osnovna ideja:** nezavisna srpska igra inspirisana principom „Dokle, bre?“ i formatom Pointless. Igrač ne pogađa jedan unapred zamišljen odgovor. Na svako pitanje postoji veliki broj različitih tačnih pojmova. Igrač bira jedan od njih, a retkost tog odgovora među stvarnim igračima određuje pređenu kilometražu.
 
-The game is inspired by the Pointless-style idea: a question has MANY valid answers. A player enters one answer. A valid answer earns distance according to how rarely other players gave that same answer. The rarest valid answers earn the most kilometres. This is not a single-answer trivia quiz.
+Ne kopirati tuđi izvorni kod, privatnu bazu pitanja, logotipe ili zaštićene ilustracije. Napraviti sopstvenu implementaciju i vizuelne elemente, ali sa prepoznatljivim osećajem kviza, putovanja i table kakav korisnik traži.
 
-Never turn the four groups into subcategory selectors. The four fixed groups are:
-- **Srbija** — Serbian geography, towns, rivers, mountains, spas, monasteries, history, people, films, TV, music, sport, brands, local culture.
-- **Opšte** — world geography, nature, science, history, sport, flags, capitals, language and general knowledge.
-- **Razigrano** — wordplay, associations, everyday objects, food, occupations, music titles, language puzzles and playful constraints.
-- **Kviz** — books, films, series, music, games, mythology, awards, records, famous people and encyclopaedic pop culture.
+---
 
-Every official daily game has exactly 8 questions: 2 from each group. The same 8 questions are served to all players for that Serbian calendar day. The question order and group balance must be deterministic for the daily set.
+# 1. Identitet i vizuelni pravac
 
-## Question-writing standard
+## 1.1. Kako igra treba da izgleda
 
-A question must have a broad, explicitly curated set of acceptable answers — not one answer and not an arbitrary list of aliases for one entity. The user enters one answer per question. The question bank stores all valid answer entities/phrases, normalized variants, exclusions, explanations, sources and editorial metadata.
+Dizajn treba da bude **kao kvizaška tabla / putna tabla**, u duhu originalne igre „Dokle, bre?“ — a ne kao generička SaaS kontrolna tabla, mobilna forma ili običan kviz sa belim karticama.
 
-Examples of the intended format:
-- “Grad ili opština u Srbiji koji počinje slovom B (bez Beograda).”
-- “Reka u Srbiji duža od 50 km koja se ne uliva direktno u Dunav ili Savu.”
-- “Planina u Srbiji sa vrhom višim od 1.500 metara (bez Kopaonika i Stare planine).”
-- “Evropska država koja ne izlazi na more i nema slovo A u imenu.”
-- “Morska životinja koja nije riba i počinje slovom M.”
-- “Predmet koji se obično nalazi u kuhinji i počinje slovom C.”
-- “Domaća rok ili pop grupa iz bivše Jugoslavije čije ime počinje slovom E.”
-- “Film reditelja Kventina Tarantina ili Kristofera Nolana.”
+Vizuelna inspiracija:
+- tabla kviza: jasno odvojena polja, veliki brojevi, oznake rundi, semaforski prikaz bodova i čitljiva hijerarhija;
+- putna signalizacija: putokazi, kilometraža, oznake gradova, smerokazi, putne table, linija puta;
+- originalna igra „Dokle, bre?“: minimalistički, brz, direktan i pregledan interfejs sa mapom/putovanjem kao glavnim motivom;
+- Srbija: državna zastava, nazivi gradova na srpskom, lokalni motivi i prepoznatljiva geografija.
 
-These are format examples, not a bank to copy verbatim. Generate many similarly varied questions, including original constraints and combinations. Avoid absurd, ambiguous, unanswerable or overly narrow prompts. Every question must have at least several genuinely distinct valid answers (normally 8+, preferably dozens for broad prompts). Store the complete answer set, not just one canonical answer.
+**Ne praviti:** preterano zaobljene SaaS kartice, ogromne prazne hero sekcije, apstraktne gradient pozadine umesto mape, nasumične ikonice bez značenja, ni ekran koji izgleda kao admin panel.
 
-Each candidate question must include:
-- stable unique question ID and normalized prompt fingerprint;
-- one of the four fixed group keys;
-- prompt in natural Serbian, with precise constraints and exclusions;
-- at least 8 distinct acceptable answer concepts where the prompt reasonably allows it;
-- accepted spellings, aliases, diacritics-free forms and Cyrillic/Latin variants;
-- answer-level source/provenance, not merely a generic source attached to the prompt;
-- short explanation and source links;
-- difficulty and editorial quality score;
-- tags for internal discovery only (never shown as replacement top-level groups);
-- review state. Generated candidates remain drafts until checked.
+## 1.2. Tabla glavne igre
 
-Do not manufacture 10,000 by multiplying a few letter templates or changing one letter. Do not claim the bank contains 10,000 approved questions until the count is measured after deduplication, answer-set validation and editorial review. A question with one correct answer is not suitable for this game's main mode.
+Glavni ekran je jedna velika kompozicija, kao digitalna kvizaška tabla:
 
-## No-repeat and daily fairness
+1. **Gornja traka**
+   - logo/naziv „Докле, бре?“ i oznaka 🇷🇸 SRB;
+   - navigacija: Igra, Pravila, Rang-lista, Lige, Profil;
+   - prijava/korisnički meni;
+   - diskretna oznaka dnevne partije i datuma.
 
-- One official daily game per player, reset at Serbian local midnight.
-- One shared daily set of 8 questions for everyone.
-- A question used in an official daily set must never be selected again in a later daily set.
-- Reserve a complete daily batch atomically in the database; no two concurrent game starts may receive overlapping questions.
-- Keep immutable daily-set records so a late player receives the exact same questions.
-- Subscription/replay modes, if added later, are practice-only and cannot alter official rankings or rarity percentages.
-- Do not rely on browser storage or client-side filtering for uniqueness.
+2. **Glavna putna tabla / mapa**
+   - geografski prepoznatljiva mapa Srbije kao centralni vizuelni element;
+   - ruta od Subotice do Vranja, sa gradovima i kilometražom;
+   - jasno istaknuta trenutna pozicija igrača, cilj Vranje i sledeći grad;
+   - animirano prevozno sredstvo na ruti;
+   - oznake pređenih i predstojećih deonica;
+   - ukupno pređeni kilometri prikazani velikim, semaforskim brojem.
 
-## Answer validation and scoring
+3. **Tabla od osam rundi**
+   - osam numerisanih polja / stanica;
+   - svako polje pokazuje grupu, status (čeka, aktivno, završeno, promašaj) i osvojene kilometre;
+   - boja i ikonica razlikuju četiri grupe;
+   - nakon završetka runde polje se zaključava i rezultat ostaje vidljiv.
 
-- 25 seconds per question.
-- Free-text answer; accept Serbian Latin/Cyrillic, case differences, punctuation/spacing variations, diacritic-free typing (c/s/z/dj), and reviewed common aliases.
-- Fuzzy matching may help with minor typos, but must not accept a different concept by accident. Exact normalized answer-entity matching remains authoritative.
-- If the answer is not recognized, show immediate feedback and allow another attempt while time remains.
-- First accepted answer locks the question. A miss or timeout earns 0 km.
-- Rarity is calculated from actual unique players' accepted answers for that question on that day, not invented or pre-filled percentages.
-- Vehicle tiers: 🚶 12 km, 🚲 30 km, 🚆 54 km, 🚌 84 km, 🚗 120 km, ✈️ 150 km, 🚁 220 km.
-- Speed multipliers: up to 5 s ×1.3; over 5 to 12 s ×1.15; over 12 to 20 s ×1.0; over 20 s ×0.9.
-- The daily leaderboard uses only the first official attempt. Practice replays never affect rarity or rankings.
+4. **Aktivna kartica pitanja**
+   - jasno ime jedne od četiri grupe;
+   - pitanje u velikom, lako čitljivom tekstu;
+   - eventualno precizno ograničenje u zagradi;
+   - odbrojavanje 3–2–1 pre početka;
+   - veliki tajmer od 25 sekundi;
+   - polje za odgovor i dugme „Potvrdi“;
+   - status validacije, bez skrivanja pitanja ili pomeranja elemenata.
 
-## Visual direction and interaction
+5. **Tabla rezultata runde**
+   - odgovor koji je prihvaćen;
+   - procenat igrača koji je dao isti odgovor, kada je statistika dovoljno pouzdana;
+   - prevozno sredstvo i osnovni kilometri;
+   - množilac brzine i konačni kilometri;
+   - animacija pomeranja vozila na mapi.
 
-Keep the existing dark graphite/deep-green interface, soft green highlights and warm yellow accents. It should feel like a polished, fast, mobile-first Serbian road-trip game — not a plain form or admin dashboard.
+6. **Donja informativna traka**
+   - preostala pitanja;
+   - pravila, privatnost, uslovi;
+   - napomena o zvaničnom sajtu i nezavisnosti projekta.
 
-The main screen must include:
-- Header with “Докле, бре?” / 🇷🇸 SRB brand, account/profile and league entry points.
-- A geographically recognizable illustrated map of Serbia as a major visual element. Show the Subotica–Vranje route, route stops, city labels, current player position and destination. Do not substitute a generic straight progress line for the map.
-- A small animated vehicle marker moving along the route after each scored answer.
-- Current distance, next city, progress to Vranje and remaining rounds.
-- A question card with one of the four group identities, a short 3-2-1 start countdown, visible 25-second timer, prompt and text input.
-- Immediate visual feedback for accepted/unrecognized answers and a clear “Radovi na putu” timeout state.
-- Strong pictorial language: vehicle emoji/illustrations, transport symbols, category icons, map pins, flags, badges, road signs and subtle motion. Answers are typed, but the rest of the experience must not be text-only.
-- Results screen with route/map position, total kilometres, city reached, eight round summaries, vehicle per round, speed bonus, and most/least common answer summaries when data is available.
-- Shareable score card using symbols/emoji for vehicles and round outcomes without exposing the player's answers.
-- Footer with rules, terms, privacy and official-domain notice.
+## 1.3. Paleta i tipografija
 
-The Serbia map must be geographically plausible and legible on mobile. Use a real SVG map asset with an appropriately licensed source or a carefully drawn vector outline; plot the route stops using geographic coordinates. Avoid a distorted decorative silhouette that misrepresents Serbia.
+Zadržati postojeći tamni vizuelni identitet projekta, ali približiti ga kvizaškoj/putnoj tabli:
+- tamna grafitna ili skoro crna osnova;
+- tamnozelene površine;
+- svetlozelena za aktivnu rutu i pozitivne ishode;
+- žuta/oker za upozorenja, tajmer i putokaze;
+- svetla slova visokog kontrasta;
+- crvena samo za istek vremena, grešku ili opasnost;
+- jasna, snažna sans-serif tipografija; brojevi kilometara i tajmera moraju biti naročito čitljivi.
 
-## Route
+Dizajn mora biti konzistentan. Ne menjati vizuelni identitet bez razloga i ne praviti potpuno drugačiji stil po ekranima.
 
-Virtual route total: 1,200 km. Stops:
-Subotica 0; Sombor 60; Zrenjanin 130; Novi Sad 200; Šabac 290; Beograd 370; Valjevo 450; Užice 530; Čačak 620; Kragujevac 710; Kraljevo 790; Kruševac 870; Niš 960; Leskovac 1,070; Vranje 1,200.
-The displayed progress may exceed 1,200 km for exceptional scores, while Vranje remains the destination marker.
+## 1.4. Ilustracije i ikonografija
 
-## Secondary features
+Slikovitost je obavezna:
+- mapa Srbije u SVG-u ili drugom skalabilnom formatu;
+- put, putokazi i markeri gradova;
+- vozila kao originalne SVG ilustracije ili kvalitetni simboli/emoji;
+- ikonice četiri grupe;
+- zastava Srbije;
+- vizuelne oznake tajmera, kilometraže, brzine i statusa runde;
+- male ilustracije/teksture koje podsećaju na putnu signalizaciju i kviz-studio.
 
-Plan for Google sign-in, daily streak, profile statistics, private leagues with invite codes, leaderboard, archive and rejected-answer reporting. These must be backed by secure server-side logic and persistent storage before being presented as live features. Admin review should allow accepting a reported answer and retroactively correcting all affected players' results in a transparent audit trail.
+Ne svoditi celu igru na tekst i dugmad. Tekstualni unos odgovora jeste potreban, ali ostatak iskustva mora biti vizuelan.
 
-## Non-negotiable quality rules
+## 1.5. Responzivnost
 
-1. Preserve the four groups and the multi-answer rarity mechanic.
-2. No repeated official questions across daily sets.
-3. No single-answer questions in the main question bank.
-4. No fake rarity percentages or fabricated answer statistics.
-5. No false claim of 10,000 verified questions.
-6. Do not expose answer keys to the browser before a player's answer is submitted.
-7. Do not claim authentication, leagues, persistent statistics or production readiness until implemented and tested.
-8. Keep this work isolated to the `dokle-bre-unlimited` repository.
+- Desktop: tabla i mapa mogu biti u dve kolone, sa mapom dominantnom i rundama/pitanjem u jasno organizovanom panelu.
+- Tablet: mapa iznad ili pored kartice pitanja; osam rundi u mreži.
+- Mobilni: mapa ostaje vidljiva i čitljiva, ali se može prikazati kao kompaktna interaktivna tabla; pitanje, tajmer i unos odgovora su prioritet; osam rundi u horizontalnoj traci ili mreži 4×2.
+- Ne sme biti horizontalnog skrolovanja cele stranice.
+- Dugmad i polja moraju biti pogodna za dodir.
+
+---
+
+# 2. Pravila igre i glavna mehanika
+
+- Jedna zvanična dnevna partija po igraču.
+- Dnevna partija se resetuje u ponoć po vremenskoj zoni Europe/Belgrade.
+- Svakog dana postoji jedan zajednički set od tačno osam pitanja za sve igrače.
+- Osam pitanja: tačno dva iz svake od četiri grupe.
+- Svako pitanje traje 25 sekundi.
+- Igrač unosi jedan pojam po pitanju.
+- Prvi prihvaćeni odgovor zaključava rundu.
+- Ako odgovor nije prepoznat, sistem odmah prikazuje poruku i dozvoljava novi pokušaj dok vreme ne istekne.
+- Ako vreme istekne ili igrač ne unese tačan odgovor, osvaja 0 km.
+- Posle osam pitanja prikazuje se ukupni rezultat, pozicija na mapi i pregled svih rundi.
+- Zvanični dnevni rezultat računa se samo iz prve zvanične partije tog dana.
+
+## 2.1. Šta znači „mnogo tačnih odgovora“
+
+Ovo je najvažnije pravilo sadržaja.
+
+Pitanje mora da ima **mnogo različitih mogućih tačnih odgovora** — različite gradove, reke, filmove, životinje, reči, izvođače ili druge pojmove. Nije dovoljno da jedna osoba/pojam ima deset načina pisanja.
+
+Dobri formati:
+- „Grad ili opština u Srbiji koji počinje slovom B (bez Beograda).“
+- „Reka u Srbiji duža od 50 km koja se ne uliva direktno u Dunav ili Savu.“
+- „Planina u Srbiji sa vrhom višim od 1.500 metara (bez Kopaonika i Stare planine).“
+- „Evropska država koja nema izlaz na more i nema slovo A u imenu.“
+- „Morska životinja koja nije riba i počinje slovom M.“
+- „Predmet koji se obično nalazi u kuhinji i počinje slovom C.“
+- „Domaća rok ili pop grupa iz bivše Jugoslavije čije ime počinje slovom E.“
+- „Film reditelja Kventina Tarantina ili Kristofera Nolana.“
+- „Srpski sportista ili sportistkinja sa osvojenom olimpijskom medaljom, uz jasno navedena isključenja.“
+- „Kolač ili poslastica sa Balkana, bez navedenih najpoznatijih primera.“
+
+Loš format:
+- pitanje sa jednim tačnim odgovorom;
+- pitanje gde je jedini odgovor poznat samo po jednoj trivijalnoj činjenici;
+- pitanje sa nejasnim granicama („poznata ličnost“, „dobra pesma“, „velika reka“ bez kriterijuma);
+- pitanje čiji odgovor zavisi od subjektivnog mišljenja;
+- pitanje sa neproverljivim ili zastarelim uslovima.
+
+Svako pitanje mora imati jasan kriterijum, granice, dozvoljene odgovore i isključenja. Pitanja treba da budu raznovrsna i kreativna, a ne samo promena početnog slova u istom šablonu.
+
+---
+
+# 3. Četiri stalne grupe
+
+Ove grupe su fiksne. Teme/tagovi nikada ne zamenjuju grupe i ne pojavljuju se kao novi glavni izbori.
+
+## 3.1. SRBIJA 🇷🇸
+Domaći kontekst:
+- gradovi, opštine, naselja i sela;
+- reke, jezera, planine, pećine, banje, nacionalni parkovi;
+- manastiri, crkve, tvrđave, spomenici i kulturna baština;
+- istorija, dinastije, vladari, bitke, naučnici i pronalazači;
+- domaći filmovi, serije, glumci, reditelji, pozorište;
+- muzičari, bendovi, pesme i Evrovizija;
+- sportisti, klubovi, reprezentacije i sportski rekordi;
+- lokalni brendovi, hrana, običaji, izrazi i internet kultura.
+
+## 3.2. OPŠTE 🌍
+Široko opšte znanje:
+- geografija sveta, države, gradovi, ostrva, mora i reke;
+- biologija, životinje, biljke, gljive i ekologija;
+- hemija, fizika, astronomija i nauka;
+- istorija, civilizacije, događaji i ličnosti;
+- sport, olimpijske discipline, rekordi;
+- zastave, valute, jezici i simboli;
+- ljudsko telo, medicina kao opšte znanje, predmeti i zanimanja.
+
+## 3.3. RAZIGRANO 🎲
+Kreativni i asocijativni zadaci:
+- reči sa određenim brojem slova;
+- reči koje počinju/završavaju određenim slovom;
+- reči koje sadrže određena slova ili samoglasnike;
+- predmeti u kući, školi, kuhinji, kupatilu ili automobilu;
+- jela, kolači, začini, boje i nijanse;
+- zanimanja, zanati i alati;
+- životinje, biljke i predmeti po neobičnom kriterijumu;
+- pesme i naslovi sa imenima, brojevima ili gradovima;
+- svakodnevni anglicizmi, turcizmi i lokalni izrazi;
+- asocijacije i jezičke igre sa proverljivim pravilom.
+
+## 3.4. KVIZ 🧠
+Enciklopedija i pop-kultura:
+- Oskari, Nobelove nagrade i druga priznanja;
+- filmovi, reditelji, glumci, animacija;
+- knjige, pisci, književni likovi;
+- bendovi, izvođači, albumi i pesme;
+- video-igre, likovi i gejming istorija;
+- mitologija, religije i folklor kao istorijsko-kulturna tema;
+- svetski rekordi, poznate ličnosti i istorijski događaji;
+- Formula 1, tenis, fudbal, košarka i drugi sportovi;
+- serije, franšize, stripovi i popularna kultura.
+
+---
+
+# 4. Baza pitanja — standard, generisanje i kontrola kvaliteta
+
+## 4.1. Cilj od 10.000 pitanja
+
+Cilj je najmanje 10.000 jedinstvenih, kvalitetnih pitanja. To je cilj, ne tvrdnja da je baza već gotova.
+
+Ne popunjavati bazu automatski lošim duplikatima. Broj se priznaje tek kada su pitanja:
+1. jedinstvena po tekstu i suštini;
+2. raspoređena u jednu od četiri grupe;
+3. proverena na tačnost kriterijuma;
+4. potkrepljena izvorima ili jasnim uredničkim obrazloženjem;
+5. obezbeđena sa velikim skupom različitih odgovora;
+6. očišćena od dvosmislenosti i zastarelih činjenica;
+7. pregledana i odobrena.
+
+## 4.2. Minimalni sadržaj jednog pitanja
+
+Svaki zapis treba da sadrži:
+- stabilan ID;
+- tekst pitanja na srpskom;
+- grupu: `srbija`, `opste`, `razigrano` ili `kviz`;
+- težinu;
+- skup različitih tačnih odgovora;
+- normalizovane varijante i alias-e svakog odgovora;
+- eksplicitna isključenja;
+- objašnjenje;
+- izvore;
+- izvore za svaki odgovor kad god je moguće;
+- oznake/tagove za internu pretragu;
+- autora/generator i seriju generisanja;
+- status: draft, review, approved, rejected, retired;
+- datum poslednje provere;
+- kvalitet i napomene urednika.
+
+## 4.3. Širina odgovora
+
+- Standardno najmanje 8 različitih validnih odgovora; poželjno 15–50+ kod širokih pitanja.
+- Jedan odgovor sa više varijanti pisanja računa se kao jedan pojam, ne kao više odgovora.
+- Pitanje sa manje od 5 mogućih pojmova po pravilu se odbacuje ili preformuliše.
+- Svaki odgovor mora stvarno da zadovoljava sva ograničenja pitanja.
+- Pitanje ne sme biti objavljeno ako je lista odgovora nepotpuna toliko da bi opravdani odgovori igrača bili odbijani.
+
+## 4.4. Raznovrsnost
+
+Ne praviti 10.000 varijacija od nekoliko šablona. Mešati:
+- geografske i istorijske kriterijume;
+- kulturne i pop-kulturne reference;
+- jezičke zagonetke;
+- predmete i svakodnevni život;
+- lokalne i svetske teme;
+- kombinacije više uslova;
+- pitanja sa isključenjima;
+- pitanja koja traže manje poznate, ali proverljive pojmove.
+
+Memovi i domaća internet kultura moraju imati sopstveni pažljivo uređivan sadržaj. Wikidata nije dovoljan izvor za mimove, viralne izraze i savremene lokalne fore.
+
+## 4.5. Anti-duplikat sistem
+
+Duplikat nije samo identičan tekst. Sistem mora da proverava:
+- identičan tekst nakon normalizacije;
+- vrlo sličan tekst;
+- isti kriterijum preformulisan drugim rečima;
+- isti skup odgovora pod drugim naslovom;
+- pitanja koja su semantički ista.
+
+Svako pitanje dobija fingerprint i semantički pregled. Ako je suštinski isto pitanje već korišćeno, kandidat se odbacuje.
+
+## 4.6. Nikad ponovljena pitanja
+
+- Pitanje iz zvanične dnevne partije ne sme se ponovo koristiti u budućim zvaničnim dnevnim partijama.
+- Isti set od osam pitanja važi za sve igrače istog dana.
+- Jedinstvenost se sprovodi transakcijski u bazi, ne samo u browser-u.
+- Sačuvati istoriju dnevnih setova i status svakog pitanja.
+- Ako nema dovoljno odobrenih pitanja, sistem ne sme tiho da vrati stara pitanja. Treba prikazati kontrolisanu poruku i zatražiti dopunu banke.
+
+---
+
+# 5. Dnevni set i tok partije
+
+## 5.1. Dnevni set
+
+- Tačno 8 pitanja.
+- Tačno 2 pitanja iz svake od 4 grupe.
+- Isti set za sve igrače tog dana.
+- Dan se računa po Europe/Belgrade.
+- Set se generiše jednom, zaključava i čuva u bazi.
+- Redosled grupa i pitanja treba da bude uravnotežen, a ne da se dve iste grupe nižu jedna za drugom bez razloga.
+
+## 5.2. Pre početka
+
+Početni ekran prikazuje:
+- naslov igre i zastavu;
+- mapu/rutu Subotica–Vranje;
+- dnevni izazov;
+- osam polja table;
+- ime/nadimak igrača ili prijavu;
+- dugme za početak;
+- kratko objašnjenje da se traže različiti mogući pojmovi.
+
+## 5.3. Svaka runda
+
+1. Aktivira se polje runde na tabli.
+2. Prikaže se grupa i pitanje.
+3. Sledi odbrojavanje 3–2–1.
+4. Počinje 25 sekundi.
+5. Igrač unosi jedan pojam i potvrđuje.
+6. Sistem normalizuje i proverava odgovor.
+7. Ako nije priznat, prikazuje jasnu poruku i omogućava novi pokušaj dok vreme traje.
+8. Ako jeste priznat, zaključava rundu i računa retkost/brzinu.
+9. Prikazuje prevoz, kilometre i pomeranje na mapi.
+10. Igrač prelazi na sledeće polje table.
+
+## 5.4. Pogrešan odgovor i istek vremena
+
+- Nepoznat odgovor: „Odgovor nije prepoznat — pokušaj ponovo.“
+- Odgovor koji krši ograničenje: objasniti da ne ispunjava konkretan uslov, ako to može bez otkrivanja rešenja.
+- Istek vremena: „Radovi na putu“ / 0 km.
+- Promašaj ne sme da zamrzne rundu pre isteka vremena ako igrač još ima pravo na novi pokušaj.
+- Kad vreme istekne, runda se zaključava.
+
+## 5.5. Završni ekran
+
+Prikazati:
+- ukupne kilometre;
+- grad do kog je igrač stigao;
+- mapu sa završnom pozicijom;
+- napredak prema Vranju;
+- svih osam rundi;
+- odgovor, prevozno sredstvo, brzinski množilac i kilometre;
+- najčešće i najređe odgovore drugih igrača kada postoje validni podaci;
+- prijavu nepriznatog odgovora;
+- dugme za deljenje rezultata.
+
+---
+
+# 6. Odgovori, normalizacija i prijave
+
+## 6.1. Normalizacija
+
+Prihvatanje treba da podrži:
+- latinicu i ćirilicu;
+- velika/mala slova;
+- slova sa kvačicama i bez njih;
+- č/ć/c, š/s, ž/z, đ/dj;
+- razlike u razmacima, crticama, apostrofima i interpunkciji;
+- poznate skraćene oblike i varijante imena;
+- samo prezime kada je to dovoljno jednoznačno;
+- proverene strane nazive i transliteracije.
+
+## 6.2. Tipfeleri
+
+Fuzzy matching može da pomogne za sitne greške, ali ne sme da pretvara pogrešan pojam u tačan. Prag zavisi od dužine odgovora i mora biti konzervativan. Tačan normalizovan odgovor ili odobren alias ostaje autoritativan.
+
+## 6.3. Prijava nepriznatog odgovora
+
+Igrač može da prijavi odgovor ako smatra da je validan:
+- čuva se originalni unos, pitanje, igrač i datum;
+- admin vidi kriterijum pitanja i izvore;
+- admin može da prihvati/odbije prijavu uz razlog;
+- ako je prihvaćena, svi pogođeni igrači dobijaju korekciju rezultata;
+- sve korekcije imaju audit zapis;
+- ne sme se tiho menjati istorija rezultata.
+
+---
+
+# 7. Bodovanje, prevoz i brzina
+
+## 7.1. Sedam osnovnih nivoa prevoza
+
+Od češćeg odgovora ka ređem:
+
+| Prevoz | Osnovni km |
+|---|---:|
+| 🚶 Pešice | 12 |
+| 🚲 Bajs | 30 |
+| 🚆 Voz | 54 |
+| 🚌 Autobus | 84 |
+| 🚗 Automobil | 120 |
+| ✈️ Avion | 150 |
+| 🚁 Helikopter | 220 |
+
+Nivoi se dodeljuju prema stvarnom udelu igrača koji su tog dana dali identičan prihvaćen odgovor. Pragovi moraju biti jasno definisani i verzionisani u konfiguraciji bodovanja.
+
+## 7.2. Brzinski množilac
+
+| Vreme odgovora | Množilac |
+|---|---:|
+| Do 5 sekundi | ×1,3 |
+| Više od 5 do 12 sekundi | ×1,15 |
+| Više od 12 do 20 sekundi | ×1,0 |
+| Više od 20 sekundi | ×0,9 |
+
+Konačni kilometri = osnovni kilometri × množilac. Pravilo za zaokruživanje mora biti isto na serveru i u prikazu.
+
+## 7.3. Dinamička retkost
+
+- Procenат се рачуна из стварних, прихваћених одговора јединствених играча за то питање тог дана.
+- Не рачунати више покушаја истог играча као више играча.
+- Не користити измишљене/унапред попуњене проценте.
+- Рани резултати могу бити означени као привремени ако је број учесника мали.
+- Када се дневни узорак увећа, проценти се ажурирају по истом, јавно дефинисаном правилу.
+- Сачувати snapshot коначне статистике и верзију алгоритма ради проверљивости.
+
+## 7.4. Anti-cheat
+
+- Само прва званична партија у дану улази у ранг-листу.
+- Replay/поновна игра, ако постоји, служи само за забаву.
+- Replay не мења статистику реткости, званичне километре, низ дана ни лиге.
+- Време се мери на серверу; не веровати browser тајмеру као извору истине.
+- Сервер проверава редослед питања, временски прозор, статус игре и већ предат одговор.
+- Дупли submit не сме дупло да додели километре.
+
+---
+
+# 8. Ruta kroz Srbiju — mapa i kilometraža
+
+Virtuelna ruta ima 1.200 km. Stvarna drumska udaljenost nije isto što i igračka kilometraža.
+
+| Stanica | Virtuelni km |
+|---|---:|
+| Subotica | 0 |
+| Sombor | 60 |
+| Zrenjanin | 130 |
+| Novi Sad | 200 |
+| Šabac | 290 |
+| Beograd | 370 |
+| Valjevo | 450 |
+| Užice | 530 |
+| Čačak | 620 |
+| Kragujevac | 710 |
+| Kraljevo | 790 |
+| Kruševac | 870 |
+| Niš | 960 |
+| Leskovac | 1.070 |
+| Vranje | 1.200 |
+
+## 8.1. Geografska mapa
+
+Mapa Srbije mora biti glavni deo iskustva:
+- koristiti geografски veran SVG outline Srbije sa jasno prikazanim granicama;
+- položaje gradova odrediti koordinatama, ne ručnim nasumičnim rasporedom;
+- povezati stanice linijom rute;
+- marker igrača se pomera duž stvarne putanje;
+- obeležiti Suboticu kao start, Vranje kao cilj;
+- istaknuti trenutni grad i sledeću stanicu;
+- omogućiti da korisnik razume gde se nalazi bez čitanja dugog teksta.
+
+Ako se koristi granica sa spornim teritorijalnim prikazom, izabrati neutralan i dosledan geografski izvor i jasno dokumentovati poreklo podataka. Ne crtati netačnu mapu ili proizvoljan oblik.
+
+## 8.2. Napredak preko 1.200 km
+
+Vranje ostaje cilj rute. Igrači sa izuzetnim rezultatom mogu preći preko 1.200 km:
+- marker može nastaviti u vizuelni „bonus“ segment;
+- prikazati „Preko cilja“ i dodatne kilometre;
+- ne pomerati marker nazad na Vranje niti sakriti višak rezultata.
+
+---
+
+# 9. Nalozi, statistika i društvene funkcije
+
+## 9.1. Prijava i profil
+
+Planirati:
+- Google prijavu;
+- jedinstveni nadimak;
+- profilnu sliku ili inicijale;
+- ukupne kilometre;
+- dnevne rezultate;
+- broj odigranih partija;
+- niz uzastopnih dana (streak);
+- lične rekorde;
+- istoriju odgovora;
+- kolekciju/istoriju prevoznih sredstava.
+
+Funkcije se ne prikazuju kao aktivne dok autentifikacija i backend nisu stvarno povezani.
+
+## 9.2. Dnevna i ukupna rang-lista
+
+- dnevni plasman;
+- ukupni plasman;
+- rangiranje po ligama;
+- pravila za izjednačenja;
+- prikaz datuma i broja učesnika;
+- zaštita od ponovnog obračunavanja.
+
+## 9.3. Privatne lige
+
+- korisnik kreira ligu;
+- dobija jedinstveni pozivni kod/link;
+- prijatelji ulaze pomoću koda;
+- dnevna i ukupna tabela članova;
+- vlasnik može da upravlja članovima;
+- liga ne menja zvanična pravila bodovanja.
+
+## 9.4. Dokle Više? / pretplatnički režim
+
+Moguće buduće pogodnosti:
+- arhiva prethodnih dana;
+- ponovna igra;
+- detaljna lična statistika;
+- izbor izgleda vozila;
+- privatne opcije prikaza.
+
+Pretplata nikada ne sme da omogući menjanje zvaničnog dnevnog rezultata, uticaj na retkost odgovora ili dodatne zvanične pokušaje.
+
+## 9.5. Regionalna navigacija
+
+Predvideti dizajnerski prostor za regionalne verzije:
+- 🇷🇸 SRB — ova igra;
+- 🇭🇷 HR — samo ako postoji dozvoljen i funkcionalan link;
+- 🇧🇦 BiH — samo ako postoji dozvoljen i funkcionalan link.
+
+Ne prikazivati nepostojeće verzije kao funkcionalne.
+
+---
+
+# 10. Deljenje rezultata
+
+Generisati vizuelnu karticu/tekst za deljenje:
+- naslov „Докле, бре? 🇷🇸“;
+- datum;
+- ukupni kilometri;
+- završni grad;
+- niz od osam simbola vozila ili statusa runde;
+- bez otkrivanja samih odgovora;
+- dugme za kopiranje;
+- podrška za Viber, WhatsApp i društvene mreže kroz standardno deljenje gde je podržano.
+
+Kartica treba da izgleda kao mala putna/kvizaška tabla, ne kao običan tekstualni paragraf.
+
+---
+
+# 11. Administracija i urednički sistem
+
+Admin panel mora omogućiti:
+- pregled pitanja po grupi, statusu, težini i datumu;
+- pregled svih prihvaćenih odgovora;
+- dodavanje, izmenu i povlačenje pitanja;
+- proveru izvora;
+- upravljanje alias-ima i isključenjima;
+- pregled prijava nepriznatih odgovora;
+- prihvatanje/odbijanje prijava;
+- retroaktivnu korekciju rezultata sa audit log-om;
+- otkrivanje duplikata;
+- statistiku broja draft/review/approved/rejected/retired pitanja;
+- pregled dnevnih setova i potrošenih pitanja;
+- upozorenje kada ponestaje odobrenih pitanja.
+
+Samo ovlašćeni administratori mogu da vide ključeve odgovora i menjaju sadržaj.
+
+---
+
+# 12. Tehnička arhitektura
+
+Predviđeni stack:
+- React + TypeScript + Vite;
+- Supabase PostgreSQL i Auth;
+- Vercel za hosting;
+- server-side funkcije / RPC za rezervaciju pitanja, validaciju, bodovanje i upis rezultata.
+
+## 12.1. Baza podataka
+
+Potrebne logičke celine:
+- questions;
+- question_answers;
+- answer_aliases;
+- question_sources;
+- daily_question_sets;
+- daily_set_questions;
+- players/profiles;
+- games;
+- game_questions;
+- question_responses;
+- answer_reports;
+- score_adjustments;
+- leagues;
+- league_members;
+- leaderboard snapshots;
+- audit_logs;
+- subscription entitlements (tek kada postoji naplata).
+
+## 12.2. Bezbednost
+
+- Ne slati skup tačnih odgovora browser-u pre odgovora igrača.
+- Ne izlagati service-role ključ u klijentskom kodu.
+- RLS politike za privatne podatke.
+- Server proverava sve odgovore i obračun.
+- RPC za atomsku rezervaciju dnevnog seta.
+- Zaštita od race condition-a i duplog submit-a.
+- Audit log za administrativne promene.
+- Rate limit za prijave i pokušaje.
+- Ne čuvati nepotrebne lične podatke.
+
+## 12.3. Vercel
+
+- Repo: `FotoBumbar/dokle-bre-unlimited`.
+- Build: `npm run build`.
+- Output: `dist`.
+- Environment promenljive za Supabase moraju biti podešene u Vercel projektu.
+- Service-role tajna ostaje samo server-side.
+- Ne tvrditi da je aplikacija produkciono deploy-ovana dok se ne potvrde build, povezivanje domena i funkcionalan produkcioni test.
+
+---
+
+# 13. Kriterijumi prihvatanja — šta znači da je igra stvarno gotova
+
+Igra nije gotova samo zato što se otvara početna stranica.
+
+## Vizuelno
+- [ ] Izgleda kao kvizaška/putna tabla u duhu „Dokle, bre?“.
+- [ ] Mapa Srbije je geografski verna, čitljiva i centralna.
+- [ ] Ruta, gradovi, kilometri i marker vozila rade.
+- [ ] Osam rundi je prikazano kao tabla.
+- [ ] Vozila, ikonice, tajmer, statusi i animacije su slikoviti.
+- [ ] Mobilni prikaz je funkcionalan i čitljiv.
+
+## Mehanika
+- [ ] Osam pitanja, po dva iz svake grupe.
+- [ ] Isti dnevni set za sve igrače.
+- [ ] 25 sekundi po pitanju.
+- [ ] Nepriznat odgovor omogućava novi pokušaj.
+- [ ] Promašaj/istek daje 0 km.
+- [ ] Retkost se računa iz stvarnih odgovora.
+- [ ] Brzinski množilac je ispravan.
+- [ ] Konačan rezultat i mapa se sinhronizuju.
+
+## Sadržaj
+- [ ] Svako pitanje ima više različitih tačnih pojmova.
+- [ ] Odgovori imaju alias-e i normalizaciju.
+- [ ] Izvori i kriterijumi su provereni.
+- [ ] Duplikati se otkrivaju semantički, ne samo tekstualno.
+- [ ] Zvanična pitanja se ne ponavljaju kroz dane.
+- [ ] Broj odobrenih pitanja je stvarno izmeren.
+
+## Backend i društvene funkcije
+- [ ] Prijava radi.
+- [ ] Dnevni pokušaj je jedinstven.
+- [ ] Rang-lista je server-side.
+- [ ] Lige rade sa pozivnim kodom.
+- [ ] Prijava odgovora i admin korekcija rade.
+- [ ] Anti-cheat sprečava duple i nevažeće rezultate.
+- [ ] Vercel produkcioni deployment je potvrđen.
+
+---
+
+# 14. Redosled razvoja
+
+1. Učvrstiti vizuelni sistem kvizaške/putne table i mapu Srbije.
+2. Završiti kvalitetnu strukturu pitanja sa mnogo odgovora i alat za uredničku proveru.
+3. Implementirati kompletan lokalni tok svih osam rundi.
+4. Povezati Supabase: dnevni set, validaciju, retkost, rezultate i neponavljanje.
+5. Implementirati profile, prijavu, rang-liste i lige.
+6. Dodati prijave odgovora, admin panel i audit.
+7. Dodati arhivu/pretplatničke pogodnosti tek kada osnovna igra radi.
+8. Testirati mobilni prikaz, konkurentne partije, tajmer, ponoćni reset i bezbednost.
+9. Povezati Vercel i tek nakon uspešnih testova proglasiti produkciju spremnom.
+
+**Najvažniji prioritet:** napraviti autentičnu, slikovitu kvizašku tablu sa geografskom mapom Srbije i pravom multi-answer mehanikom. Ne praviti običan kviz, ne praviti generički dashboard i ne razvodnjavati četiri grupe.
