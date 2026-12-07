@@ -657,3 +657,19 @@ Igra nije gotova samo zato što se otvara početna stranica.
 9. Povezati Vercel i tek nakon uspešnih testova proglasiti produkciju spremnom.
 
 **Najvažniji prioritet:** napraviti autentičnu, slikovitu kvizašku tablu sa geografskom mapom Srbije i pravom multi-answer mehanikom. Ne praviti običan kviz, ne praviti generički dashboard i ne razvodnjavati četiri grupe.
+
+
+---
+
+# 15. Prošireni katalog kategorija
+
+Četiri stalne grupe iz odeljka 3 ostaju nepromenjene. Njihov sadržaj se proširuje kroz veliki katalog tematskih celina — od geografije, istorije i sporta do IMDb Top 250 filmova i TV serija, brendova, marketinga, proizvoda, mode, parfimerije, tehnologije, video-igara, medija, arhitekture, gastronomije, obrazovanja, ekonomije i svakodnevnog života.
+
+**Detaljan katalog od više od 250 predloženih tematskih celina i vertikala** nalazi se u [CATEGORY_TAXONOMY.md](./CATEGORY_TAXONOMY.md). To je urednička taksonomija, ne dodatna grupa u igri i ne tvrdnja da su sve te kategorije već ubačene u bazu ili potvrđene u originalnoj arhivi.
+
+Posebna pravila:
+- IMDb Top 250 filmova i IMDb Top 250 TV serija su odvojene kategorije; svako pitanje mora da navede datum/izdanje liste.
+- Brendovi, proizvodi, kompanije, slogani i marketinške kampanje su punopravne teme, ne sporedan dodatak.
+- Dinamične liste (sport, rangiranja, tržišni podaci, nagrade i aktuelni sastavi) moraju imati datum/sezonu i izvor.
+- Kategorija se može pojaviti u bilo kojoj od četiri grupe prema svom kontekstu; tagovi ne menjaju osnovnu grupu.
+- I dalje važi glavno pravilo: pitanje mora da podržava veliki broj različitih, proverljivih tačnih odgovora. Ne praviti trivijalna pitanja sa jednim rešenjem samo zato što kategorija postoji.
